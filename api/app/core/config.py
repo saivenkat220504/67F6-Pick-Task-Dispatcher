@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     ai_provider: str = "mock"
 
     # Returned by GET /api/v1/healthz.
-    canary: str = "change-me"
+    canary: str = "bevlwh"
 
     @property
     def sqlalchemy_url(self) -> str:
