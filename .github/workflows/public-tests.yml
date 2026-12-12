@@ -1,0 +1,36 @@
+name: public-tests
+on: [push, workflow_dispatch]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Checkout the repository to the runner
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Build and start the Docker containers in detached mode
+      - name: Build and start Docker containers
+        run: docker compose up --build -d --wait --wait-timeout 300
+
+      # Set up Python environment
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      # Install Python dependencies and run public tests
+      - name: Install Python dependencies and run public tests
+        run: pip install -r tests/requirements.txt && pytest tests/public -q
+
+      # Run API unit tests
+      - name: API unit tests
+        run: pip install -r api/requirements.txt && cd api && pytest -q
+
+      # Run web typecheck
+      - name: Web typecheck
+        run: cd web && npm ci && npm run typecheck
+
+      # Show Docker logs if any step fails
+      - if: failure()
+        run: docker compose logs --tail=200
