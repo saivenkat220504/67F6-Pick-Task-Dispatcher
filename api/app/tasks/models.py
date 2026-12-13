@@ -28,6 +28,7 @@ class Task(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     available_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     last_failure_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    last_failed_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
 
 class AssistantLog(Base):

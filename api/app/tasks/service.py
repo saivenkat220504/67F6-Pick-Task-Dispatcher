@@ -201,7 +201,7 @@ def complete_task(db: Session, task_id: str, worker_id: str) -> Task:
         raise ApiError(409, "NOT_YOUR_TASK")
 
     task.status = "DONE"
-    task.claimed_by = None
+    task.claimed_by = worker_id
     task.lease_expires_at = None
     db.commit()
     db.refresh(task)
@@ -226,6 +226,7 @@ def fail_task(db: Session, task_id: str, worker_id: str, reason: str | None) -> 
 
     task.attempts += 1
     task.last_failure_reason = reason
+    task.last_failed_by = worker_id
     task.claimed_by = None
     task.lease_expires_at = None
 

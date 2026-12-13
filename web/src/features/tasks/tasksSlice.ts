@@ -217,7 +217,14 @@ const tasksSlice = createSlice({
       })
       .addCase(heartbeatTask.fulfilled, (state, action) => {
         state.scannerTask = action.payload;
-        state.scannerMessage = `Heartbeat extended until ${action.payload.lease_expires_at}`;
+        const expiry = action.payload.lease_expires_at
+          ? new Date(action.payload.lease_expires_at).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })
+          : '—';
+        state.scannerMessage = `Heartbeat extended until ${expiry}`;
       })
       .addCase(heartbeatTask.rejected, (state, action) => {
         state.scannerMessage = `Heartbeat failed: ${action.payload ?? 'UNKNOWN_ERROR'}`;

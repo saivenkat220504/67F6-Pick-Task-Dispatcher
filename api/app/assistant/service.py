@@ -23,6 +23,44 @@ def _serialize_log(log: AssistantLog) -> dict:
     }
 
 
+def _handle_work_status_query(db: Session, prompt_lower: str) -> tuple[str, dict] | None:
+    m = re.search(r"work\s+status\s+(?:of|for)\s+([a-zA-Z0-9_-]+)", prompt_lower)
+    if not m:
+        return None
+    worker = m.group(1).lower()
+    tasks_done = (
+        db.scalar(
+            select(func.count())
+            .select_from(Task)
+            .where(Task.status == "DONE", func.lower(Task.claimed_by) == worker)
+        )
+        or 0
+    )
+    tasks_in_progress = (
+        db.scalar(
+            select(func.count())
+            .select_from(Task)
+            .where(Task.status == "CLAIMED", func.lower(Task.claimed_by) == worker)
+        )
+        or 0
+    )
+    tasks_failed = (
+        db.scalar(
+            select(func.count())
+            .select_from(Task)
+            .where(func.lower(Task.last_failed_by) == worker)
+        )
+        or 0
+    )
+    summary = (
+        f"{worker} work status is:\n"
+        f"  tasks done: {tasks_done}\n"
+        f"  tasks in-progress: {tasks_in_progress}\n"
+        f"  tasks failed: {tasks_failed}"
+    )
+    return summary, {"action_type": "NONE"}
+
+
 def _handle_worker_query(db: Session, prompt_lower: str) -> tuple[str, dict] | None:
     if "worker" not in prompt_lower and "stuck" not in prompt_lower and "claimed" not in prompt_lower:
         return None
@@ -56,7 +94,7 @@ def _handle_worker_query(db: Session, prompt_lower: str) -> tuple[str, dict] | N
 
 
 def _handle_requeue_query(db: Session, prompt_lower: str) -> tuple[str, dict] | None:
-    if "requeue" not in prompt_lower:
+    if "requeue" not in prompt_lower and "reque" not in prompt_lower:
         return None
 
     sup_tasks = list(
@@ -111,7 +149,8 @@ def query_assistant(db: Session, prompt: str) -> dict:
 
     prompt_lower = prompt.lower()
     result = (
-        _handle_requeue_query(db, prompt_lower)
+        _handle_work_status_query(db, prompt_lower)
+        or _handle_requeue_query(db, prompt_lower)
         or _handle_worker_query(db, prompt_lower)
         or _handle_status_summary(db)
     )
@@ -161,6 +200,7 @@ def confirm_assistant_log(db: Session, log_id: int) -> dict:
         "executed_count": len(requeued_ids),
         "requeued_task_ids": requeued_ids,
         "confirmed_at": clock.iso(log.confirmed_at),
+        "message": "Yes, I have completed requeuing.",
     }
 
 

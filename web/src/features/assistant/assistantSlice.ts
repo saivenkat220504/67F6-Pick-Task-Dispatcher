@@ -24,11 +24,13 @@ type ConfirmResult = {
   executed_count: number;
   requeued_task_ids: string[];
   confirmed_at: string;
+  message?: string;
 };
 
 type AssistantState = {
   logs: AssistantLog[];
   latestProposal: AssistantLog | null;
+  confirmMessage: string | null;
   loading: boolean;
   error: string | null;
 };
@@ -36,6 +38,7 @@ type AssistantState = {
 const initialState: AssistantState = {
   logs: [],
   latestProposal: null,
+  confirmMessage: null,
   loading: false,
   error: null,
 };
@@ -90,6 +93,7 @@ const assistantSlice = createSlice({
       .addCase(queryAssistant.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.confirmMessage = null;
       })
       .addCase(queryAssistant.fulfilled, (state, action) => {
         state.loading = false;
@@ -105,6 +109,7 @@ const assistantSlice = createSlice({
       })
       .addCase(confirmAssistantLog.fulfilled, (state, action) => {
         state.loading = false;
+        state.confirmMessage = action.payload.message ?? 'Yes, I have completed requeuing.';
         if (state.latestProposal && state.latestProposal.log_id === action.payload.log_id) {
           state.latestProposal = {
             ...state.latestProposal,
