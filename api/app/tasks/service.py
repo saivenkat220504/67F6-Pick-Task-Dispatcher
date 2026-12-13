@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 import uuid
 
 from sqlalchemy import case, select, text, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -17,21 +17,36 @@ def _is_mysql(db: Session) -> bool:
 
 def release_expired_claims(db: Session, now: datetime) -> None:
     """Release all claimed tasks whose lease_expires_at < now back to QUEUED."""
-    expired_ids = list(
-        db.scalars(
-            select(Task.task_id).where(
-                Task.status == "CLAIMED",
-                Task.lease_expires_at < now,
-            )
-        ).all()
-    )
-    if not expired_ids:
+    has_expired = db.scalars(
+        select(Task.task_id)
+        .where(Task.status == "CLAIMED", Task.lease_expires_at < now)
+        .limit(1)
+    ).first()
+    if has_expired is None:
         return
-    db.execute(
-        update(Task)
-        .where(Task.task_id.in_(expired_ids))
-        .values(status="QUEUED", claimed_by=None, lease_expires_at=None)
-    )
+
+    if _is_mysql(db):
+        lock_conn = db.get_bind().connect()
+        try:
+            lock_conn.execute(text("SELECT GET_LOCK('kartly_release_expired', 5)"))
+            db.execute(
+                update(Task)
+                .where(Task.status == "CLAIMED", Task.lease_expires_at < now)
+                .values(status="QUEUED", claimed_by=None, lease_expires_at=None)
+            )
+            db.commit()
+        finally:
+            try:
+                lock_conn.execute(text("SELECT RELEASE_LOCK('kartly_release_expired')"))
+            finally:
+                lock_conn.close()
+    else:
+        db.execute(
+            update(Task)
+            .where(Task.status == "CLAIMED", Task.lease_expires_at < now)
+            .values(status="QUEUED", claimed_by=None, lease_expires_at=None)
+        )
+        db.commit()
 
 
 def create_task(db: Session, payload: TaskCreate) -> Task:
@@ -106,42 +121,50 @@ def claim_task(db: Session, worker_id: str) -> Task | None:
             raise ApiError(409, "WORKER_BUSY")
 
     try:
-        now = clock.now()
-        release_expired_claims(db, now)
+        for attempt in range(3):
+            try:
+                now = clock.now()
+                release_expired_claims(db, now)
 
-        active_claim = db.scalars(
-            select(Task)
-            .where(
-                Task.status == "CLAIMED",
-                Task.claimed_by == worker_id,
-                Task.lease_expires_at >= now,
-            )
-            .limit(1)
-        ).first()
-        if active_claim is not None:
-            db.commit()
-            raise ApiError(409, "WORKER_BUSY")
+                active_claim = db.scalars(
+                    select(Task)
+                    .where(
+                        Task.status == "CLAIMED",
+                        Task.claimed_by == worker_id,
+                        Task.lease_expires_at >= now,
+                    )
+                    .limit(1)
+                ).first()
+                if active_claim is not None:
+                    db.commit()
+                    raise ApiError(409, "WORKER_BUSY")
 
-        stmt = (
-            select(Task)
-            .where(Task.status == "QUEUED", Task.available_at <= now)
-            .order_by(Task.priority.desc(), Task.created_at.asc(), Task.task_id.asc())
-            .limit(1)
-        )
-        if mysql:
-            stmt = stmt.with_for_update()
+                stmt = (
+                    select(Task)
+                    .where(Task.status == "QUEUED", Task.available_at <= now)
+                    .order_by(Task.priority.desc(), Task.created_at.asc(), Task.task_id.asc())
+                    .limit(1)
+                )
+                if mysql:
+                    stmt = stmt.with_for_update()
 
-        task = db.scalars(stmt).first()
-        if task is None:
-            db.commit()
-            return None
+                task = db.scalars(stmt).first()
+                if task is None:
+                    db.commit()
+                    return None
 
-        task.status = "CLAIMED"
-        task.claimed_by = worker_id
-        task.lease_expires_at = now + timedelta(minutes=1)
-        db.commit()
-        db.refresh(task)
-        return task
+                task.status = "CLAIMED"
+                task.claimed_by = worker_id
+                task.lease_expires_at = now + timedelta(minutes=1)
+                db.commit()
+                db.refresh(task)
+                return task
+            except OperationalError as exc:
+                db.rollback()
+                is_deadlock = getattr(exc.orig, "args", (None,))[0] == 1213
+                if is_deadlock and attempt < 2:
+                    continue
+                raise
     finally:
         if lock_conn is not None:
             try:

@@ -5,6 +5,7 @@ import AssistantPage from '@/pages/AssistantPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ScannersPage from '@/pages/ScannersPage';
 import SupervisorQueuePage from '@/pages/SupervisorQueuePage';
+import TestingPage from '@/pages/TestingPage';
 import { useAppSelector } from '@/store/hooks';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
             )}
           </NavLink>
           <NavLink to="/assistant">Shift Assistant</NavLink>
+          <NavLink to="/testing">Testing</NavLink>
         </nav>
         <HealthBadge />
       </header>
@@ -39,6 +41,7 @@ export default function App() {
           <Route path="/scanners" element={<ScannersPage />} />
           <Route path="/supervisor" element={<SupervisorQueuePage />} />
           <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/testing" element={<TestingPage />} />
         </Routes>
       </main>
     </BrowserRouter>
