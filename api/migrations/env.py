@@ -8,6 +8,7 @@ from alembic import context
 from app.core.config import settings
 from app.core.db import Base, engine
 from app.example import models as _example_models  # noqa: F401
+from app.tasks import models as _task_models  # noqa: F401
 
 target_metadata = Base.metadata
 

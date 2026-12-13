@@ -5,7 +5,11 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
-engine = create_engine(settings.sqlalchemy_url, pool_pre_ping=True, future=True)
+_engine_kwargs: dict = {"pool_pre_ping": True, "future": True}
+if not settings.sqlalchemy_url.startswith("sqlite"):
+    _engine_kwargs.update({"pool_size": 45, "max_overflow": 55})
+
+engine = create_engine(settings.sqlalchemy_url, **_engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
