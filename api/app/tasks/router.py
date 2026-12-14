@@ -29,7 +29,7 @@ def list_tasks(
 def claim_task(body: WorkerIn, db: Session = Depends(get_db)):
     task = service.claim_task(db, body.worker_id)
     if task is None:
-        return Response(status_code=204)
+        return Response(status_code=204, headers={"X-Message": "no_tasks_available"})
     return ok(serialize_task(task), 200)
 
 

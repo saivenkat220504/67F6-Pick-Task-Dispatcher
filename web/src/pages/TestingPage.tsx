@@ -46,16 +46,13 @@ export default function TestingPage() {
   const [t1Res, setT1Res] = useState<ProbeResult | null>(null);
 
   const [t3TaskId, setT3TaskId] = useState('');
-  const [t3Worker, setT3Worker] = useState('outsider-1');
+  const [t3Worker, setT3Worker] = useState('anil');
   const [t3Res, setT3Res] = useState<ProbeResult | null>(null);
 
   const [t4TaskId, setT4TaskId] = useState('');
-  const [t4Worker, setT4Worker] = useState('outsider-1');
+  const [t4Worker, setT4Worker] = useState('anil');
   const [t4Reason, setT4Reason] = useState('test invalid fail');
   const [t4Res, setT4Res] = useState<ProbeResult | null>(null);
-
-  const [t5aTaskId, setT5aTaskId] = useState('');
-  const [t5aRes, setT5aRes] = useState<ProbeResult | null>(null);
 
   useEffect(() => {
     dispatch(fetchTasks());
@@ -184,28 +181,6 @@ export default function TestingPage() {
             </button>
           </div>
           <ResultBox result={t4Res} />
-        </section>
-
-        <section className="card">
-          <h3>Invalid Requeue Request Testing</h3>
-          <div className="row">
-            <input
-              placeholder="Task ID (UUID)"
-              value={t5aTaskId}
-              onChange={(e) => setT5aTaskId(e.target.value)}
-            />
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={!t5aTaskId}
-              onClick={async () =>
-                setT5aRes(await callApi(t5aTaskId, 'requeue', 'invalid requeue request'))
-              }
-            >
-              Send Requeue Request
-            </button>
-          </div>
-          <ResultBox result={t5aRes} />
         </section>
       </div>
     </div>

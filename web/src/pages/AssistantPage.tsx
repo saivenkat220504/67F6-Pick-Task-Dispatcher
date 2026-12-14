@@ -37,6 +37,17 @@ export default function AssistantPage() {
             {thinking ? 'Thinking...' : loading ? 'Asking...' : 'Ask Assistant'}
           </button>
         </form>
+        <div className="row" style={{ marginTop: '-4px' }}>
+          <button type="button" onClick={() => setPrompt('work status of bina')}>
+            work status of bina
+          </button>
+          <button
+            type="button"
+            onClick={() => setPrompt('requeue all tasks needing supervisor')}
+          >
+            requeue all tasks needing supervisor
+          </button>
+        </div>
         {error && <p className="error">{error}</p>}
 
         {thinking && (

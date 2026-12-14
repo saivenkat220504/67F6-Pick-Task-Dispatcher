@@ -30,7 +30,7 @@ export default function ScannersPage() {
   const { scannerTask, scannerMessage } = useAppSelector((s) => s.tasks);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [workerId, setWorkerId] = useState('anil');
+  const [workerId, setWorkerId] = useState('bina');
   const [manualTaskId, setManualTaskId] = useState('');
   const [failReason, setFailReason] = useState('');
 
@@ -70,7 +70,7 @@ export default function ScannersPage() {
         body: JSON.stringify({
           order_id: `RUSH-${stamp}-${i + 1}`,
           location: `R-${String(i + 1).padStart(2, '0')}`,
-          priority: i % 2 === 0 ? 'URGENT' : 'NORMAL',
+          priority: 'NORMAL',
         }),
       }).then((res) => ({ kind: 'create' as const, status: res.status })),
     );

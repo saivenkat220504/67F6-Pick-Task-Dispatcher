@@ -19,3 +19,4 @@
 | Picker sends a heartbeat for a `DONE` task | The task is already completed. | `409` |
 | Picker reports failure for a `DONE` task | A completed task cannot fail again. | `409` |
 | Supervisor tries to requeue an already `QUEUED` task | The task is already in the queue. | `409` |
+| Scanner requests a task when the queue is empty | No eligible `QUEUED` tasks are available (`no_tasks_available`). | `204` |

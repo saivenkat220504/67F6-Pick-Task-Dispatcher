@@ -203,7 +203,7 @@ const tasksSlice = createSlice({
         state.error = null;
         if (action.payload === null) {
           state.scannerTask = null;
-          state.scannerMessage = 'No eligible tasks available';
+          state.scannerMessage = 'no_tasks_available';
         } else {
           state.scannerTask = action.payload;
           state.scannerMessage = `Claimed ${action.payload.order_id} (${action.payload.location})`;
