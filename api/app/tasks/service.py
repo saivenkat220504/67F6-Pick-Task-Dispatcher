@@ -121,7 +121,7 @@ def claim_task(db: Session, worker_id: str) -> Task | None:
             raise ApiError(409, "WORKER_BUSY")
 
     try:
-        for attempt in range(3):
+        for attempt in range(10):
             try:
                 now = clock.now()
                 release_expired_claims(db, now)
@@ -162,7 +162,7 @@ def claim_task(db: Session, worker_id: str) -> Task | None:
             except OperationalError as exc:
                 db.rollback()
                 is_deadlock = getattr(exc.orig, "args", (None,))[0] == 1213
-                if is_deadlock and attempt < 2:
+                if is_deadlock and attempt < 9:
                     continue
                 raise
     finally:

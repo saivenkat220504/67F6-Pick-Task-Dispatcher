@@ -308,10 +308,10 @@ def test_concurrency_rush_against_live_mysql():
         claimed_tasks = [(wid, body["data"]["task_id"]) for wid, code, body in results if code == 200]
         other_codes = [code for _, code, _ in results if code != 200]
 
-        assert len(claimed_tasks) == 25
+        assert len(claimed_tasks) == 25, f"expected 25 claimed, got {len(claimed_tasks)}; other_codes={other_codes}"
         assert len({tid for _, tid in claimed_tasks}) == 25
         assert len({wid for wid, _ in claimed_tasks}) == 25
-        assert all(code in (204, 409) for code in other_codes)
+        assert all(code in (204, 409) for code in other_codes), f"unexpected codes: {other_codes}"
     finally:
         with httpx.Client(base_url=live_base, timeout=10.0) as hc:
             hc.post("/_test/reset")
