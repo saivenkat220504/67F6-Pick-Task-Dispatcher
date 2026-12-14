@@ -1,6 +1,6 @@
 # Kartly — Pick Task Dispatcher
 
-**[Project Demonstration Walkthrough Video](https://drive.google.com/file/d/1m0TXi7XYj1syn9SX1CepC7GShM8ipqQC/view?usp=sharing)**
+video demonstration : https://drive.google.com/file/d/1m0TXi7XYj1syn9SX1CepC7GShM8ipqQC/view?usp=sharing
 
 ![Kartly Pick Task Dispatcher Architecture](docs/architecture.png)
 
